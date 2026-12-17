@@ -12,7 +12,7 @@ import telebot
 
 # Cloud environment variables se keys load hongi
 TELEGRAM_TOKEN = os.getenv('TELEGRAM_TOKEN')
-GEMINI_API_KEY = os.getenv('api_key=GEMINI_API_KEY')
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
@@ -24,22 +24,38 @@ SYSTEM_PROMPT = (
 
 
 async def text_to_speech(text, output_path):
-  # Female voice ke liye 'hi-IN-SwaraNeural' use kar sakte hain
-  communicate = edge_tts.Communicate(text, voice="hi-IN-MadhurNeural")
+  # Female voice ke liye 'hi-IN-SwaraNeural' (Male ke liye 'hi-IN-MadhurNeural')
+  communicate = edge_tts.Communicate(text, voice="hi-IN-SwaraNeural")
   await communicate.save(output_path)
 
 
-# Text messages handle karne ke liye
+def send_voice_reply(chat_id, reply_text):
+  """Text ko voice file banakar Telegram par bhejne ka common function"""
+  audio_path = None
+  try:
+    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
+      audio_path = tmp.name
+
+    asyncio.run(text_to_speech(reply_text, audio_path))
+    with open(audio_path, "rb") as audio_file:
+      bot.send_voice(chat_id, audio_file, caption=reply_text[:1000])
+  finally:
+    if audio_path and os.path.exists(audio_path):
+      os.remove(audio_path)
+
+
+# Text messages handle karne ke liye (Ab voice mein jawab dega)
 @bot.message_handler(content_types=["text"])
 def handle_text(message):
   try:
-    bot.send_chat_action(message.chat.id, "typing")
+    bot.send_chat_action(message.chat.id, "record_voice")
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=message.text,
         config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
     )
-    bot.reply_to(message, response.text or "Kuch gadbad ho gayi, dubara try karein.")
+    reply_text = response.text or "Kuch gadbad ho gayi, dubara try karein."
+    send_voice_reply(message.chat.id, reply_text)
   except Exception as e:
     bot.reply_to(message, f"Error aaya: {e}")
 
@@ -47,7 +63,6 @@ def handle_text(message):
 # Voice messages sun kar voice mein jawab dene ke liye
 @bot.message_handler(content_types=["voice"])
 def handle_voice(message):
-  audio_path = None
   try:
     bot.send_chat_action(message.chat.id, "record_voice")
 
@@ -65,19 +80,9 @@ def handle_voice(message):
         config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
     )
     reply_text = response.text or "Aawaz clear nahi aayi, dubara bolein."
-
-    # Jawab ko voice file banakar bhejein
-    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
-      audio_path = tmp.name
-
-    asyncio.run(text_to_speech(reply_text, audio_path))
-    with open(audio_path, "rb") as audio_file:
-      bot.send_voice(message.chat.id, audio_file, caption=reply_text[:1000])
+    send_voice_reply(message.chat.id, reply_text)
   except Exception as e:
     bot.reply_to(message, f"Voice process nahi ho payi: {e}")
-  finally:
-    if audio_path and os.path.exists(audio_path):
-      os.remove(audio_path)
 
 
 # Cloud server ke health check ke liye mini web server
