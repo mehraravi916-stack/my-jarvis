@@ -36,7 +36,7 @@ Sakht Niyam (Strict Rules):
 
 
 async def text_to_speech(text, output_path):
-  # Female voice ke liye 'hi-IN-SwaraNeural' (Male ke liye 'hi-IN-MadhurNeural')
+  # Female voice ke liye 'en_USjennyNeural' (Male ke liye 'hi-IN-MadhurNeural')
   communicate = edge_tts.Communicate(text, voice="hi-IN-SwaraNeural")
   await communicate.save(output_path)
 
