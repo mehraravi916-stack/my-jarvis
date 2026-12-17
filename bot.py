@@ -11,8 +11,8 @@ from google.genai import types
 import telebot
 
 # Cloud environment variables se keys load hongi
-TELEGRAM_TOKEN = ["os.getenv
-GEMINI_API_KEY = ["os.getenv
+TELEGRAM_TOKEN = os.getenv
+GEMINI_API_KEY = os.getenv
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
