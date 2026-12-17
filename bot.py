@@ -1,3 +1,5 @@
+'from dotenv import load_dotenv'
+load_dotenv()
 import asyncio
 import os
 import tempfile
@@ -10,7 +12,7 @@ import telebot
 
 # Cloud environment variables se keys load hongi
 TELEGRAM_TOKEN = ["9044081329:AAEBy4mtsIKRdI9uh1EeaNRkVPXzoAWo694"]
-GEMINI_API_KEY = [""]
+GEMINI_API_KEY = ["os.getenv('GEMI_API_KEY')"]
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
