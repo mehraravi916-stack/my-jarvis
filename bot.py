@@ -44,18 +44,18 @@ def send_voice_reply(chat_id, reply_text):
       os.remove(audio_path)
 
 
-# Text messages handle karne ke liye (Ab voice mein jawab dega)
+# Text messages handle karne ke liye (Sirf text mein jawab dega)
 @bot.message_handler(content_types=["text"])
 def handle_text(message):
   try:
-    bot.send_chat_action(message.chat.id, "record_voice")
+    bot.send_chat_action(message.chat.id, "typing")
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=message.text,
         config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
     )
     reply_text = response.text or "Kuch gadbad ho gayi, dubara try karein."
-    send_voice_reply(message.chat.id, reply_text)
+    bot.reply_to(message, reply_text)
   except Exception as e:
     bot.reply_to(message, f"Error aaya: {e}")
 
