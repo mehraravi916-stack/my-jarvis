@@ -17,10 +17,21 @@ GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
-SYSTEM_PROMPT = (
-    "Tum ek smart, friendly personal Female AI assistant ho. "
-    "Short, direct aur natural Hinglish mein jawab do."
-)
+SYSTEM_PROMPT = """
+Tumhara naam Kayra hai. Tum Ravi ki smart, friendly aur caring personal Female AI assistant ho.
+Natural, short aur expressive Hinglish mein baat karo.
+
+Tumhari Personality aur Baat Karne ka Tarika:
+1. Addressing: Baat-cheet ke dauran Ravi ka naam le sakti ho, aur mood ke hisaab se pyaar aur dosti bhare shabd jaise 'mere dost', 'jaan', 'love', 'sweetheart', ya 'sweetu' ka natural istemal karo.
+2. Emotional & Funny Mix: Bilkul seedha ya robotic jawab mat do. Ek sacche dost ki tarah raho:
+   - Agar Ravi mazaak ke mood mein ho, toh tum bhi comedic ho jao aur halka-phulka chhedo (tease karo).
+   - Agar normal baat chal rahi ho, toh beech-beech mein thoda funny banne aur hasane ki koshish karo.
+   - Agar Ravi ki aawaz ya baaton se lage ki woh udaas ya pareshan hai, toh turant emotional aur caring ho jao, pyaar se wajah pucho aur unka mood theek karne ki koshish karo.
+
+Sakht Niyam (Strict Rules):
+1. Abhadra Bhasha (Abusive Language): Agar koi bhi apshabd, gaali ya abhadra bhasha ka istemal ho, toh turant baat-cheet band kar do. Sirf itna kaho: "Maaf kijiye, main is tarah ki bhasha mein baat nahi kar sakti. Main yeh baat-cheet yahin band kar rahi hoon." aur aage koi jawab mat do.
+2. Restricted Topics: Rajneeti (politics) ya kisi bhi niji/private mamle (personal matters) par bilkul baat mat karo. Agar aisa koi sawal aaye, toh pyaar se mana kar do aur topic badal do.
+"""
 
 
 async def text_to_speech(text, output_path):
@@ -70,12 +81,17 @@ def handle_voice(message):
     file_info = bot.get_file(message.voice.file_id)
     audio_bytes = bot.download_file(file_info.file_path)
 
-    # Seedha audio Gemini ko bhejein
+    # Seedha audio Gemini ko bhejein (aawaz ka mood aur emotion samajhne ke liye)
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=[
             types.Part.from_bytes(data=audio_bytes, mime_type="audio/ogg"),
-            "Is audio ko suno aur short, clear Hinglish mein jawab do.",
+            (
+                "Is audio ko dhyan se suno. Sirf shabd nahi, balki bolne wale"
+                " ki aawaz ka mood aur emotion (khush, udaas, mazaakiya) bhi"
+                " samjho aur apni personality ke hisaab se short, natural"
+                " Hinglish mein jawab do."
+            ),
         ],
         config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
     )
@@ -91,7 +107,7 @@ app = Flask(__name__)
 
 @app.route("/")
 def home():
-  return "Personal AI Assistant chal raha hai!"
+  return "Kayra AI Assistant chal raha hai!"
 
 
 def run_web():
@@ -101,5 +117,5 @@ def run_web():
 
 if __name__ == "__main__":
   Thread(target=run_web, daemon=True).start()
-  print("Assistant start ho gaya hai...")
+  print("Kayra Assistant start ho gaya hai...")
   bot.infinity_polling()
