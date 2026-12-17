@@ -18,7 +18,7 @@ bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 SYSTEM_PROMPT = (
-    "Tum ek smart, friendly personal AI assistant ho. "
+    "Tum ek smart, friendly personal Female AI assistant ho. "
     "Short, direct aur natural Hinglish mein jawab do."
 )
 
