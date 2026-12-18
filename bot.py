@@ -39,7 +39,7 @@ async def text_to_speech(text, output_path):
   communicate = edge_tts.Communicate(text, voice="hi-IN-SwaraNeural")
   await communicate.save(output_path)
 vc(output_path)
- def vc(
+def vc(
         self,
         model,
         net_g,
