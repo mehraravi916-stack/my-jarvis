@@ -1,5 +1,4 @@
 from dotenv import load_dotenv
-
 load_dotenv()
 import asyncio
 import os
@@ -39,6 +38,120 @@ async def text_to_speech(text, output_path):
   # Female voice ke liye 'en_USjennyNeural' (Male ke liye 'hi-IN-MadhurNeural')
   communicate = edge_tts.Communicate(text, voice="hi-IN-SwaraNeural")
   await communicate.save(output_path)
+vc(output_path)
+ def vc(
+        self,
+        model,
+        net_g,
+        sid,
+        output_path,
+        pitch,
+        pitchf,
+        times,
+        index,
+        index_vectors,
+        index_rate,
+        version,
+        protect,
+    ):
+        feats = torch.from_numpy(audio0)
+        if self.is_half:
+            feats = feats.half()
+        else:
+            feats = feats.float()
+        if feats.dim() == 2:  # double channels
+            feats = feats.mean(-1)
+        assert feats.dim() == 1, feats.dim()
+        feats = feats.view(1, -1)
+        padding_mask = torch.BoolTensor(feats.shape).to(self.device).fill_(False)
+
+        t0 = ttime()
+        with torch.no_grad():
+            feats = extract_hubert_features(
+                model,
+                feats.to(self.device),
+                version,
+                padding_mask=padding_mask,
+            )
+        if protect < 0.5 and pitch is not None and pitchf is not None:
+            feats0 = feats.clone()
+        if (
+            not isinstance(index, type(None))
+            and not isinstance(index_vectors, type(None))
+            and index_rate != 0
+        ):
+            npy = feats[0].cpu().numpy()
+            if self.is_half:
+                npy = npy.astype("float32")
+
+            score, ix = index.search(npy, k=8)
+            weight = np.square(1 / score)
+            weight /= weight.sum(axis=1, keepdims=True)
+            npy = np.sum(index_vectors[ix] * np.expand_dims(weight, axis=2), axis=1)
+
+            if self.is_half:
+                npy = npy.astype("float16")
+            feats = (
+                torch.from_numpy(npy).unsqueeze(0).to(self.device) * index_rate
+                + (1 - index_rate) * feats
+            )
+
+        feats = F.interpolate(feats.permute(0, 2, 1), scale_factor=2).permute(0, 2, 1)
+        if protect < 0.5 and pitch is not None and pitchf is not None:
+            feats0 = F.interpolate(feats0.permute(0, 2, 1), scale_factor=2).permute(
+                0, 2, 1
+            )
+        t1 = ttime()
+        p_len = audio0.shape[0] // self.window
+        if feats.shape[1] < p_len:
+            p_len = feats.shape[1]
+            if pitch is not None and pitchf is not None:
+                pitch = pitch[:, :p_len]
+                pitchf = pitchf[:, :p_len]
+
+        if protect < 0.5 and pitch is not None and pitchf is not None:
+            pitchff = pitchf.clone()
+            pitchff[pitchf > 0] = 1
+            pitchff[pitchf < 1] = protect
+            pitchff = pitchff.unsqueeze(-1)
+            feats = feats * pitchff + feats0 * (1 - pitchff)
+            feats = feats.to(feats0.dtype)
+        p_len = torch.tensor([p_len], device=self.device).long()
+        with torch.no_grad():
+            hasp = pitch is not None and pitchf is not None
+            if hasp:
+                synthesized = run_cuda_graph(
+                    net_g,
+                    "rvc-synth-f0",
+                    lambda phone, lengths, coarse, continuous, speaker: net_g.infer(
+                        phone, lengths, coarse, continuous, speaker
+                    )[0],
+                    feats,
+                    p_len,
+                    pitch,
+                    pitchf,
+                    sid,
+                )
+            else:
+                synthesized = run_cuda_graph(
+                    net_g,
+                    "rvc-synth-no-f0",
+                    lambda phone, lengths, speaker: net_g.infer(
+                        phone, lengths, speaker
+                    )[0],
+                    feats,
+                    p_len,
+                    sid,
+                )
+            audio1 = synthesized[0, 0].data.cpu().float().numpy()
+            del hasp, synthesized
+        del feats, p_len, padding_mask
+        if torch.cuda.is_available() and not cuda_graph_enabled(self.device):
+            torch.cuda.empty_cache()
+        t2 = ttime()
+        times[0] += t1 - t0
+        times[2] += t2 - t1
+        return output_path
 
 
 def send_voice_reply(chat_id, reply_text):
