@@ -37,8 +37,8 @@ Sakht Niyam (Strict Rules):
 async def text_to_speech(text, output_path):
   # Female voice ke liye 'en_USjennyNeural' (Male ke liye 'hi-IN-MadhurNeural')
   communicate = edge_tts.Communicate(text, voice="hen_USjennyNeural")
-  await communicate.save(output_path)
-vc(output_path)
+  await communicate.save(audio0)
+vc(audio0)
 def vc(self,model,net_g,sid,output_path,pitch,pitchf,times,index,index_vectors,index_rate,version,protect,):
         feats = torch.from_numpy(audio0)
         if self.is_half:
@@ -137,7 +137,7 @@ def vc(self,model,net_g,sid,output_path,pitch,pitchf,times,index,index_vectors,i
         t2 = ttime()
         times[0] += t1 - t0
         times[2] += t2 - t1
-        return output_path
+        return audio0
 
 
 def send_voice_reply(chat_id, reply_text):
